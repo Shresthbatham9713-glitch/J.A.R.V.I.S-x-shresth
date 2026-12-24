@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // GLOBAL SAFETY NET: Default-Deny Catch-All
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // HARDENED GLOBAL PRIMITIVES
+    // ===============================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && (lang == 'en' || lang == 'hi');
+    }
+
+    // ===============================================================
+    // VALIDATION BLUEPRINTS (Anti-Update-Gap Helpers)
+    // ===============================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, userId, conversationId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == conversationId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidLanguage(data.language)
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, userId, conversationId, messageId) {
+      return data.keys().hasAll(['id', 'conversationId', 'userId', 'role', 'text', 'timestampLabel', 'language', 'createdAt'])
+        && data.keys().hasOnly(['id', 'conversationId', 'userId', 'role', 'text', 'timestampLabel', 'language', 'youtubeAction', 'tvAction', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == messageId
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.role is string && (data.role == 'user' || data.role == 'assistant')
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 12000
+        && data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 40
+        && isValidLanguage(data.language)
+        && (!('youtubeAction' in data) || (data.youtubeAction is string && data.youtubeAction.size() <= 64))
+        && (!('tvAction' in data) || (data.tvAction is string && data.tvAction.size() <= 64))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMemory(data, userId, memoryId) {
+      return data.keys().hasAll(['id', 'userId', 'fact', 'category', 'sourceConversationId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'fact', 'category', 'sourceConversationId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == memoryId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.fact is string && data.fact.size() >= 2 && data.fact.size() <= 500
+        && data.category is string && (data.category == 'preference' || data.category == 'profile' || data.category == 'project' || data.category == 'general')
+        && isValidId(data.sourceConversationId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // COLLECTION: /users/{userId} (Strict Owner-Only PII Isolation)
+    // ===============================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // ===============================================================
+      // SUBCOLLECTION: /users/{userId}/conversations/{conversationId}
+      // ===============================================================
+      match /conversations/{conversationId} {
+        allow get: if isValidId(userId) && isValidId(conversationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(conversationId)
+          && isOwner(userId)
+          && isValidConversation(incoming(), userId, conversationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(conversationId)
+          && isOwner(userId)
+          && isValidConversation(incoming(), userId, conversationId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename conversation
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+            // Action: Update conversation activity after message saved
+            || incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'messageCount', 'language', 'updatedAt'])
+            // Action: Update activity + auto-generated title together
+            || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'messageCount', 'language', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId)
+          && isValidId(conversationId)
+          && isOwner(userId);
+
+        // ===============================================================
+        // SUBCOLLECTION: /users/{userId}/conversations/{conversationId}/messages/{messageId}
+        // ===============================================================
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(conversationId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidId(conversationId) && isOwner(userId) && existing().userId == request.auth.uid;
+
+          // Master Gate: verify parent conversation exists and belongs to this user
+          allow create: if isValidId(userId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && isValidMessage(incoming(), userId, conversationId, messageId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId))
+            && get(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId)).data.userId == request.auth.uid;
+
+          // Messages are append-only to guarantee history integrity
+          allow update: if false;
+
+          allow delete: if isValidId(userId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isOwner(userId);
+        }
+      }
+
+      // ===============================================================
+      // SUBCOLLECTION: /users/{userId}/memories/{memoryId}
+      // ===============================================================
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId, memoryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId)
+          && isValidMemory(incoming(), userId, memoryId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'category', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId)
+          && isValidId(memoryId)
+          && isOwner(userId);
+      }
+    }
+  }
+}

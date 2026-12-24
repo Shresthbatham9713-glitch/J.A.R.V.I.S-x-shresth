@@ -1,0 +1,10 @@
+{
+  "name": "J.A.R.V.I.S-x-shresth",
+  "description": "Futuristic Iron Man-inspired JARVIS AI voice assistant with dual Hindi & English intelligence, glowing central arc reactor HUD, and YouTube voice playback.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,339 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-hud: "Chakra Petch", sans-serif;
+  --font-display: "Orbitron", sans-serif;
+  --font-mono: "Share Tech Mono", monospace;
+  --color-hud-cyan: #00f0ff;
+  --color-hud-blue: #0077ff;
+  --color-hud-deep: #020712;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-family: 'Chakra Petch', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #02060f;
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(0, 180, 255, 0.08) 0%, rgba(2, 6, 15, 0.95) 70%),
+    linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+  background-position: center center, -1px -1px, -1px -1px;
+}
+
+/* Futuristic HUD Glow Classes */
+.glow-cyan-sm {
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+}
+
+.glow-cyan-md {
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.5), inset 0 0 15px rgba(0, 240, 255, 0.2);
+}
+
+.glow-cyan-lg {
+  box-shadow: 0 0 35px rgba(0, 240, 255, 0.65), inset 0 0 25px rgba(0, 240, 255, 0.35);
+}
+
+.glow-text-cyan {
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.8), 0 0 20px rgba(0, 240, 255, 0.4);
+}
+
+.glow-text-blue {
+  text-shadow: 0 0 8px rgba(0, 140, 255, 0.8);
+}
+
+.border-hud {
+  border: 1px solid rgba(0, 240, 255, 0.3);
+}
+
+.border-hud-subtle {
+  border: 1px solid rgba(0, 240, 255, 0.15);
+}
+
+/* Glass panel */
+.hud-panel {
+  background: rgba(3, 10, 24, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(0, 15, 35, 0.6), inset 0 0 12px 0 rgba(0, 240, 255, 0.05);
+}
+
+/* HUD Corner Brackets */
+.corner-brackets {
+  position: relative;
+}
+.corner-brackets::before,
+.corner-brackets::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+}
+.corner-brackets::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #00f0ff;
+  border-left: 2px solid #00f0ff;
+}
+.corner-brackets::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #00f0ff;
+  border-right: 2px solid #00f0ff;
+}
+
+/* Custom animations for HUD Rings */
+@keyframes spinClockwise {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinCounterClockwise {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes reactorPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+    filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.75));
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+    filter: drop-shadow(0 0 45px rgba(0, 240, 255, 0.95)) drop-shadow(0 0 70px rgba(0, 150, 255, 0.6));
+  }
+}
+
+@keyframes listeningWave {
+  0%, 100% {
+    transform: scale(0.98);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+    filter: drop-shadow(0 0 50px rgba(0, 255, 200, 0.9));
+  }
+}
+
+@keyframes thinkingGlow {
+  0% { filter: hue-rotate(0deg) drop-shadow(0 0 25px rgba(0, 240, 255, 0.8)); }
+  50% { filter: hue-rotate(45deg) drop-shadow(0 0 40px rgba(0, 200, 255, 1)); }
+  100% { filter: hue-rotate(0deg) drop-shadow(0 0 25px rgba(0, 240, 255, 0.8)); }
+}
+
+.animate-spin-slow {
+  animation: spinClockwise 35s linear infinite;
+}
+
+.animate-spin-reverse-slow {
+  animation: spinCounterClockwise 28s linear infinite;
+}
+
+.animate-spin-medium {
+  animation: spinClockwise 16s linear infinite;
+}
+
+.animate-spin-reverse-medium {
+  animation: spinCounterClockwise 12s linear infinite;
+}
+
+.animate-reactor-idle {
+  animation: reactorPulse 4s ease-in-out infinite;
+}
+
+.animate-reactor-listening {
+  animation: listeningWave 1.6s ease-in-out infinite;
+}
+
+.animate-reactor-thinking {
+  animation: thinkingGlow 2s ease-in-out infinite, spinClockwise 8s linear infinite;
+}
+
+/* Custom Scrollbar for HUD logs */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(2, 6, 18, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.35);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.6);
+}
+
+/* ========================================================================= */
+/* RED PROTOCOL — SEPARATE CRIMSON SECURITY HUD THEME (PRESERVES BLUE MODE)  */
+/* ========================================================================= */
+.red-hud-bg {
+  background-color: #0b0204;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(239, 68, 68, 0.14) 0%, rgba(11, 2, 4, 0.96) 72%),
+    linear-gradient(rgba(239, 68, 68, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(239, 68, 68, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 38px 38px, 38px 38px;
+  background-position: center center, -1px -1px, -1px -1px;
+}
+
+.red-hud-panel {
+  background: rgba(24, 4, 8, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(239, 68, 68, 0.34);
+  box-shadow: 0 8px 32px 0 rgba(35, 0, 8, 0.72), inset 0 0 14px 0 rgba(239, 68, 68, 0.08);
+}
+
+.glow-red-sm {
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+}
+
+.glow-red-md {
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.58), inset 0 0 16px rgba(239, 68, 68, 0.22);
+}
+
+.glow-text-red {
+  text-shadow: 0 0 9px rgba(248, 113, 113, 0.85), 0 0 22px rgba(220, 38, 38, 0.55);
+}
+
+.border-hud-red {
+  border: 1px solid rgba(239, 68, 68, 0.38);
+}
+
+.red-corner-brackets {
+  position: relative;
+}
+.red-corner-brackets::before,
+.red-corner-brackets::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+}
+.red-corner-brackets::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #ef4444;
+  border-left: 2px solid #ef4444;
+}
+.red-corner-brackets::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #ef4444;
+  border-right: 2px solid #ef4444;
+}
+
+@keyframes redReactorPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+    filter: drop-shadow(0 0 26px rgba(239, 68, 68, 0.82));
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 1;
+    filter: drop-shadow(0 0 48px rgba(248, 113, 113, 0.98)) drop-shadow(0 0 76px rgba(220, 38, 38, 0.65));
+  }
+}
+
+@keyframes redListeningWave {
+  0%, 100% {
+    transform: scale(0.98);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+    filter: drop-shadow(0 0 54px rgba(251, 146, 60, 0.95));
+  }
+}
+
+.animate-reactor-red-idle {
+  animation: redReactorPulse 3.6s ease-in-out infinite;
+}
+
+.animate-reactor-red-listening {
+  animation: redListeningWave 1.5s ease-in-out infinite;
+}
+
+.red-scrollbar::-webkit-scrollbar-track {
+  background: rgba(18, 2, 5, 0.85);
+}
+.red-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(239, 68, 68, 0.45);
+  border-radius: 2px;
+}
+.red-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(248, 113, 113, 0.72);
+}
+
+/* ========================================================================= */
+/* SECURITY LOCKDOWN — BLACK, NEON LIME-GREEN & METALLIC SILVER HUD THEME    */
+/* ========================================================================= */
+.lockdown-bg {
+  background-color: #030604;
+  background-image:
+    radial-gradient(circle at 50% 30%, rgba(163, 230, 53, 0.12) 0%, rgba(3, 6, 4, 0.97) 68%),
+    linear-gradient(rgba(163, 230, 53, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(203, 213, 225, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
+  background-position: center center, -1px -1px, -1px -1px;
+}
+
+.lockdown-panel {
+  background: rgba(8, 12, 10, 0.88);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  box-shadow:
+    0 12px 40px 0 rgba(0, 0, 0, 0.85),
+    0 0 28px 0 rgba(163, 230, 53, 0.14),
+    inset 0 0 18px 0 rgba(203, 213, 225, 0.05);
+}
+
+.glow-lime-sm {
+  box-shadow: 0 0 14px rgba(163, 230, 53, 0.4);
+}
+
+.glow-lime-md {
+  box-shadow: 0 0 26px rgba(163, 230, 53, 0.5), inset 0 0 18px rgba(163, 230, 53, 0.2);
+}
+
+.glow-text-lime {
+  text-shadow: 0 0 10px rgba(163, 230, 53, 0.75), 0 0 24px rgba(132, 204, 22, 0.4);
+}
+
+.lockdown-brackets {
+  position: relative;
+}
+.lockdown-brackets::before,
+.lockdown-brackets::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+.lockdown-brackets::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #a3e635;
+  border-left: 2px solid #a3e635;
+}
+.lockdown-brackets::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #cbd5e1;
+  border-right: 2px solid #cbd5e1;
+}
+
